@@ -1,41 +1,44 @@
-#notebook-picker {
-    width: min(calc(100% - 24px), 32rem);
+#notebook-options button {
+    min-height: 44px;
+    padding-block: 5px;
 }
 
-#notebook-picker h1 {
-    margin: 0 0 12px;
-    font-size: 1.125em;
-    font-weight: 500;
-}
-
-#notebook-picker ul {
-    display: grid;
-    gap: 2px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-#notebook-picker li button {
-    width: 100%;
-    border: 0;
-    padding-block: 6px;
-    overflow-wrap: anywhere;
-}
-
-#notebook-picker li button:enabled:hover {
-    background: var(--hover);
-}
-
-#notebook-picker li button:focus-visible {
-    outline-offset: -1px;
-}
-
-#notebook-picker small {
+.notebook-picker-label > * {
     display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.notebook-picker-label small,
+.notebook-picker-current {
     color: var(--muted);
 }
 
-#notebook-picker form {
-    gap: 8px;
+.notebook-picker-label small {
+    font-size: 11px;
+}
+
+.notebook-picker-footer {
+    flex: none;
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px solid var(--workspace-rule);
+}
+
+.notebook-picker-error {
+    margin: 4px 0;
+    padding: 6px 10px;
+    border-radius: 5px;
+    background: var(--inset);
+    overflow-wrap: anywhere;
+}
+
+#notebook-picker button:disabled {
+    color: var(--muted);
+    cursor: default;
+}
+
+#notebook-scrim:has(+ #notebook-picker[aria-busy="true"]) {
+    pointer-events: none;
 }

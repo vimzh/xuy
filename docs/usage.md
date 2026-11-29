@@ -4,7 +4,7 @@
 
 Click **open** on Home or press `⌘O` to choose a folder in the macOS picker. xuy shows its subfolders and Markdown files in the sidebar. Notes are ordinary `.md` or `.markdown` files stored in that folder.
 
-Click **notebooks** on Home, press `⌘P`, or choose **Notebook > Notebooks** to see your saved notebooks. Choose **Add Folder…** to save an existing folder in place, then select its row to open it. To start a new notebook, press `⌥⌘N` or choose **Notebook > New Notebook…**. Use **New Folder** in the macOS picker, then select that folder. xuy opens it and adds it to **Notebooks** automatically. Saved notebooks stay available after you quit and reopen xuy.
+Click **notebooks** on Home, press `⌘P`, or choose **Notebook > Notebooks** to see your saved notebooks. Search by name or folder path, then use the arrow keys and Return to open a notebook. Press Escape to close the picker. Choose **Add Folder…** to save an existing folder in place, then select its row to open it. To start a new notebook, press `⌥⌘N` or choose **Notebook > New Notebook…**. Use **New Folder** in the macOS picker, then select that folder. xuy opens it and adds it to **Notebooks** automatically. Saved notebooks stay available after you quit and reopen xuy.
 
 When you switch notebooks with unsaved edits, **Keep editing** keeps your draft open. **Discard changes** switches to the other notebook.
 

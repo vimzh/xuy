@@ -201,6 +201,8 @@ pub(crate) fn App() -> Element {
             show_performance.toggle();
         } else if id == native::COMMAND_BAR && *command_open.peek() {
             palette::close();
+        } else if id == native::NOTEBOOKS && *picker_open.peek() && !*opening.peek() {
+            picker::close();
         } else if id == native::TOGGLE_PREVIEW_EDITING
             || (!commands_blocked() && !*command_open.peek())
         {
@@ -389,6 +391,7 @@ pub(crate) fn App() -> Element {
         if picker_open() {
             picker::NotebookPicker {
                 saved, busy: opening(), error: error(),
+                current: opened.read().as_ref().map(|notebook| notebook.root().to_path_buf()),
                 on_open: move |path| open_listed(path, true),
                 on_add: move |_| choose(ChooseFolder::AddNotebook),
                 on_close: move |_| {

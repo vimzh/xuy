@@ -126,11 +126,11 @@ pub(crate) fn CommandBar(
     };
 
     rsx! {
-        document::Stylesheet { href: asset!("/assets/command-bar.css") }
-        Dialog { id: DIALOG_ID, aria_label: "Command bar",
+        document::Stylesheet { href: asset!("/assets/palette.css") }
+        Dialog { id: DIALOG_ID, class: "palette-panel", aria_label: "Command bar",
             scrim: DialogScrim { id: "command-scrim", focusable: "input, button" },
             on_close: move |_| on_close.call(*chosen.peek()),
-            div { class: "command-search",
+            div { class: "palette-search",
                 img { src: "{icons}/search-01.svg", alt: "", width: "18", height: "18" }
                 input {
                     aria_label: "Search commands",
@@ -148,7 +148,7 @@ pub(crate) fn CommandBar(
                     }
                 }
             }
-            ul { id: "command-options", aria_label: "Commands",
+            ul { id: "command-options", class: "palette-options", aria_label: "Commands",
                 for (index, &command) in options.iter().enumerate() {
                     li { key: "{command.id}",
                         if index == 0 || options[index - 1].setting != command.setting {
@@ -178,12 +178,12 @@ pub(crate) fn CommandBar(
                 }
             }
             if let Some(command) = selected {
-                span { class: "command-announcement", role: "status",
+                span { class: "palette-announcement", role: "status",
                     "{command.title()}"
                     if command.current { ", current setting" }
                 }
             } else {
-                p { class: "command-empty", role: "status", "No matching commands." }
+                p { class: "palette-empty", role: "status", "No matching commands." }
             }
         }
     }

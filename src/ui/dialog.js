@@ -8,7 +8,7 @@ dialog.addEventListener("keydown", event => {
     if (event.isComposing) return;
     if (event.key === "Escape") {
         event.preventDefault();
-        dialog.close();
+        if (dialog.getAttribute("aria-busy") !== "true") dialog.close();
         return;
     }
     if (event.key !== "Tab") return;
