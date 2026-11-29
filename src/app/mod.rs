@@ -335,6 +335,7 @@ pub(crate) fn App() -> Element {
                         }
                     }
                 }
+                p { class: "home-version", {concat!("v", env!("CARGO_PKG_VERSION"))} }
             }
         }
         if command_open() {
