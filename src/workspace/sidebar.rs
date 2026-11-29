@@ -17,6 +17,7 @@ pub(crate) fn WorkspaceSidebar(
     index: FolderIndex,
     selected: Option<PathBuf>,
     busy: bool,
+    notebook_switcher: Element,
     on_browse: EventHandler<Entry>,
     on_context_action: EventHandler<&'static str>,
 ) -> Element {
@@ -108,6 +109,7 @@ pub(crate) fn WorkspaceSidebar(
                     })}
                 }
             }
+            {notebook_switcher}
         }
     }
 }

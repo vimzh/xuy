@@ -9,7 +9,7 @@ use dioxus::prelude::*;
 use std::path::PathBuf;
 
 use crate::commands::{self, native, palette};
-use crate::notebook::{display_name, locations, picker};
+use crate::notebook::{display_name, locations, picker, switcher::NotebookSwitcher};
 use crate::settings::{
     self, cursor, font_size::FontPreference, page_width, scene, theme, writing_style, zoom,
 };
@@ -262,6 +262,15 @@ pub(crate) fn App() -> Element {
         if let Some((key, notebook)) = opened().map(|notebook| (format!("{:?}", notebook.root()), notebook)) {
             workspace::Workspace {
                 key: "{key}",
+                notebook_switcher: rsx! {
+                    NotebookSwitcher {
+                        current: notebook.root().to_path_buf(),
+                        saved,
+                        busy: busy() || modal_open() || pending.read().is_some(),
+                        on_open: move |path| open_listed(path, false),
+                        on_add: move |_| choose(ChooseFolder::NewNotebook),
+                    }
+                },
                 opened: notebook, page_width, cursor, show_performance: show_performance(), zoom: scale,
                 edit_in_preview: edit_in_preview(),
                 markdown_font: markdown_font(), writing_style: writing_style(),

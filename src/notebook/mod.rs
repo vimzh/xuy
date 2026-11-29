@@ -3,6 +3,7 @@
 pub(crate) mod index;
 pub(crate) mod locations;
 pub(crate) mod picker;
+pub(crate) mod switcher;
 
 use std::borrow::Cow;
 use std::ffi::OsStr;

@@ -63,6 +63,7 @@ pub(crate) fn Workspace(
     mut page_actions: Signal<PageActions>,
     terminal_state: Signal<terminal::State>,
     modal_open: Memo<bool>,
+    notebook_switcher: Element,
     on_switch: EventHandler<OpenNotebook>,
     on_home: EventHandler<()>,
 ) -> Element {
@@ -732,6 +733,7 @@ pub(crate) fn Workspace(
                         index,
                         selected: selected(),
                         busy: busy(),
+                        notebook_switcher,
                         on_browse: move |entry| browse(entry, None, ViewMode::Edit),
                         on_context_action: run_command,
                     },

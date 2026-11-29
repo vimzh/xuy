@@ -90,6 +90,80 @@
     outline-offset: -2px;
 }
 
+.workspace .notebook-sidebar #notebook-switcher {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr) 12px;
+    place-items: center start;
+    gap: 8px;
+    flex: none;
+    width: 100%;
+    margin-top: auto;
+    padding: 6px 10px;
+    border-top: 1px solid var(--workspace-rule);
+    border-radius: 0;
+    font-size: 12px;
+}
+
+#notebook-switcher > img {
+    filter: var(--icon-filter);
+}
+
+.notebook-switcher-label {
+    min-width: 0;
+}
+
+.notebook-switcher-label > *,
+#notebook-switcher-menu button > * {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.notebook-switcher-label small,
+#notebook-switcher-menu small {
+    color: var(--muted);
+    font-size: 10px;
+}
+
+#notebook-switcher-menu {
+    position: fixed;
+    inset: auto;
+    transform: translateY(-100%);
+    box-sizing: border-box;
+    margin: 0;
+    padding: 4px;
+    border: 1px solid var(--control-border);
+    border-radius: 6px 6px 0 0;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 12px;
+}
+
+#notebook-switcher-menu:popover-open {
+    display: flex;
+    flex-direction: column;
+}
+
+#notebook-switcher-menu ul {
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.workspace .notebook-sidebar #notebook-switcher-menu button {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    padding: 5px 6px;
+}
+
+#notebook-switcher-menu button[aria-current="true"] {
+    background: var(--selected);
+}
+
 #sidebar-context-menu {
     position: fixed;
     inset: 0 auto auto 0;

@@ -391,7 +391,8 @@
     }
 
     .workspace-sidebar {
-        max-height: min(25dvh, 10rem);
+        /* Allow room for the notebook switcher below the file list. */
+        max-height: min(calc(25dvh + 3rem), 10rem);
         grid-template-rows: minmax(0, 1fr);
         transition: grid-template-rows var(--sidebar-motion);
     }
