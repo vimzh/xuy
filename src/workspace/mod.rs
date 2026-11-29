@@ -63,6 +63,7 @@ pub(crate) fn Workspace(
     mut page_actions: Signal<PageActions>,
     terminal_state: Signal<terminal::State>,
     modal_open: Memo<bool>,
+    mut chrome_hidden: Signal<bool>,
     notebook_switcher: Element,
     on_switch: EventHandler<OpenNotebook>,
     on_home: EventHandler<()>,
@@ -83,7 +84,6 @@ pub(crate) fn Workspace(
     let (sidebar_open, toggle_sidebar) = use_saved_toggle("xuy.sidebar-open", true);
     let (writing_sidebar_open, toggle_writing_sidebar) =
         use_saved_toggle("xuy.writing-sidebar-open", true);
-    let mut chrome_hidden = use_signal(|| false);
     let mut history = use_signal(|| {
         let mut history = NoteHistory::default();
         if let Some(path) = selected.peek().as_deref() {

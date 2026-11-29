@@ -3,6 +3,8 @@
 mod clock;
 mod guide;
 pub(crate) mod performance;
+#[cfg(target_os = "macos")]
+mod window_chrome;
 
 use dioxus::desktop::use_muda_event_handler;
 use dioxus::prelude::*;
@@ -31,6 +33,12 @@ pub(crate) fn App() -> Element {
     let (zoom, set_zoom) = zoom::use_zoom_shortcuts();
     let scale = f64::from(zoom()) / 100.0;
     let mut opened = use_signal(|| None::<workspace::OpenNotebook>);
+    let mut chrome_hidden = use_signal(|| false);
+    #[cfg(target_os = "macos")]
+    {
+        let workspace_open = use_memo(move || opened.read().is_some());
+        window_chrome::use_titlebar(workspace_open, chrome_hidden);
+    }
     let mut pending = use_signal(|| None::<workspace::OpenNotebook>);
     let mut palette_command = use_signal(|| None::<&'static str>);
     let mut page_actions = use_signal(commands::PageActions::default);
@@ -274,10 +282,11 @@ pub(crate) fn App() -> Element {
                 opened: notebook, page_width, cursor, show_performance: show_performance(), zoom: scale,
                 edit_in_preview: edit_in_preview(),
                 markdown_font: markdown_font(), writing_style: writing_style(),
-                busy, pending, error, modal_open, palette_command, page_actions, terminal_state,
+                busy, pending, error, modal_open, palette_command, page_actions, terminal_state, chrome_hidden,
                 on_switch: move |notebook| {
                     terminal_state.set(terminal::State::Closed);
                     page_actions.set(commands::PageActions::default());
+                    chrome_hidden.set(false);
                     opened.set(Some(notebook));
                 },
                 on_home: move |_| {
@@ -285,6 +294,7 @@ pub(crate) fn App() -> Element {
                     session::clear();
                     error.set(None);
                     page_actions.set(commands::PageActions::default());
+                    chrome_hidden.set(false);
                     opened.set(None);
                 },
             }

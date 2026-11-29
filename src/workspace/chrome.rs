@@ -1,4 +1,4 @@
-//! The notebook title bar and its native macOS window controls.
+//! The notebook toolbar and its writing controls.
 
 use std::path::PathBuf;
 
@@ -34,8 +34,6 @@ pub(crate) fn NotebookChrome(
     on_forward: EventHandler<()>,
 ) -> Element {
     let window = use_window();
-    #[cfg(target_os = "macos")]
-    macos::use_titlebar(window.window.clone(), hidden);
 
     let icons = asset!("/assets/hugeicons", AssetOptions::folder());
     let folder_name = display_name(&folder);
@@ -147,51 +145,6 @@ pub(crate) fn NotebookChrome(
                         span { class: "chrome-filename-text", "data-dirty": dirty, "{filename}" }
                     }
                 }
-            }
-        }
-    }
-}
-
-#[cfg(target_os = "macos")]
-mod macos {
-    use std::sync::Arc;
-
-    use dioxus::desktop::tao::{platform::macos::WindowExtMacOS, window::Window};
-    use dioxus::prelude::{dioxus_core::use_hook_with_cleanup, *};
-    use objc2_app_kit::{NSWindow, NSWindowButton, NSWindowTitleVisibility};
-
-    pub(super) fn use_titlebar(window: Arc<Window>, hidden: Signal<bool>) {
-        let window = use_hook_with_cleanup(
-            move || {
-                window.set_fullsize_content_view(true);
-                window.set_titlebar_transparent(true);
-                native_window(&window).setTitleVisibility(NSWindowTitleVisibility::Hidden);
-                window
-            },
-            |window| {
-                let native = native_window(&window);
-                set_traffic_lights(native, false);
-                native.setTitleVisibility(NSWindowTitleVisibility::Visible);
-                window.set_titlebar_transparent(false);
-                window.set_fullsize_content_view(false);
-            },
-        );
-        use_effect(move || set_traffic_lights(native_window(&window), hidden()));
-    }
-
-    fn native_window(window: &Window) -> &NSWindow {
-        // Tao owns this NSWindow, and Dioxus runs desktop hooks on the main thread.
-        unsafe { &*window.ns_window().cast::<NSWindow>() }
-    }
-
-    fn set_traffic_lights(window: &NSWindow, hidden: bool) {
-        for control in [
-            NSWindowButton::CloseButton,
-            NSWindowButton::MiniaturizeButton,
-            NSWindowButton::ZoomButton,
-        ] {
-            if let Some(button) = window.standardWindowButton(control) {
-                button.setHidden(hidden);
             }
         }
     }
