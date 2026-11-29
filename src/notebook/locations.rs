@@ -59,6 +59,40 @@ pub(crate) fn record_open(recent: Signal<Vec<PathBuf>>, path: &Path) -> io::Resu
     update(recent, RECENT_KEY, next)
 }
 
+pub(crate) fn replace_location(
+    saved: Signal<Vec<PathBuf>>,
+    recent: Signal<Vec<PathBuf>>,
+    old: &Path,
+    replacement: Option<&Path>,
+) -> io::Result<()> {
+    for (folders, key) in [(saved, SAVED_KEY), (recent, RECENT_KEY)] {
+        let previous = folders.peek();
+        let next = replace_path(&previous, old, replacement);
+        let changed = next != *previous;
+        drop(previous);
+        if changed {
+            update(folders, key, next)?;
+        }
+    }
+    Ok(())
+}
+
+fn replace_path(paths: &[PathBuf], old: &Path, replacement: Option<&Path>) -> Vec<PathBuf> {
+    let replacement =
+        replacement.filter(|path| *path == old || !paths.iter().any(|current| current == *path));
+    paths
+        .iter()
+        .filter_map(|path| {
+            if path == old {
+                replacement
+            } else {
+                Some(path.as_path())
+            }
+        })
+        .map(Path::to_owned)
+        .collect()
+}
+
 fn update(mut folders: Signal<Vec<PathBuf>>, key: &str, next: Vec<PathBuf>) -> io::Result<()> {
     save_paths(
         key,
@@ -124,6 +158,24 @@ mod tests {
         assert_eq!(
             recent_paths(&previous, Path::new("f")),
             ["f", "a", "b", "c", "d"].map(PathBuf::from)
+        );
+    }
+
+    #[test]
+    fn updates_a_moved_folder_or_removes_its_entry_without_duplicates() {
+        let paths = ["First", "Old", "Last"].map(PathBuf::from);
+        let old = Path::new("Old");
+        assert_eq!(
+            replace_path(&paths, old, None),
+            ["First", "Last"].map(PathBuf::from)
+        );
+        assert_eq!(
+            replace_path(&paths, old, Some(Path::new("New"))),
+            ["First", "New", "Last"].map(PathBuf::from)
+        );
+        assert_eq!(
+            replace_path(&paths, old, Some(Path::new("Last"))),
+            ["First", "Last"].map(PathBuf::from)
         );
     }
 

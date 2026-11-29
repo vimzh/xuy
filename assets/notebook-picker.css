@@ -1,6 +1,26 @@
+#notebook-options li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+}
+
 #notebook-options button {
     min-height: 44px;
     padding-block: 5px;
+}
+
+#notebook-options .notebook-picker-remove {
+    grid-template-columns: 1fr;
+    place-items: center;
+    width: 30px;
+    min-height: 30px;
+    margin-inline-start: 2px;
+    padding: 0;
+    opacity: .65;
+}
+
+#notebook-options .notebook-picker-remove:is(:hover, :focus-visible) {
+    opacity: 1;
 }
 
 .notebook-picker-label > * {
@@ -32,6 +52,38 @@
     border-radius: 5px;
     background: var(--inset);
     overflow-wrap: anywhere;
+}
+
+.notebook-picker-recovery p {
+    margin: 0 0 3px;
+}
+
+.notebook-picker-recovery small {
+    color: var(--muted);
+}
+
+.notebook-picker-recovery div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.notebook-picker-recovery button {
+    display: block;
+    padding: 4px 8px;
+    border: 1px solid var(--control-border);
+    border-radius: 4px;
+}
+
+.notebook-picker-recovery button:enabled:hover {
+    background: var(--hover);
+    cursor: pointer;
+}
+
+.notebook-picker-recovery button:focus-visible {
+    outline: 1px solid var(--focus);
+    outline-offset: 1px;
 }
 
 #notebook-picker button:disabled {

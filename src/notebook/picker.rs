@@ -32,8 +32,11 @@ pub(crate) fn NotebookPicker(
     current: Option<PathBuf>,
     busy: bool,
     error: Option<String>,
+    unavailable: Option<PathBuf>,
     on_open: EventHandler<PathBuf>,
     on_add: EventHandler<()>,
+    on_locate: EventHandler<PathBuf>,
+    on_remove: EventHandler<PathBuf>,
     on_close: EventHandler<()>,
 ) -> Element {
     let mut query = use_signal(String::new);
@@ -42,6 +45,10 @@ pub(crate) fn NotebookPicker(
     let options = matches.read();
     let selected = active().min(options.len().saturating_sub(1));
     let icons = asset!("/assets/hugeicons", AssetOptions::folder());
+    let remove = move |path: PathBuf| {
+        document::eval("document.getElementById('notebook-query')?.focus({preventScroll:true})");
+        on_remove.call(path);
+    };
     let on_key = move |event: KeyboardEvent| {
         if busy || event.is_composing() || !event.modifiers().is_empty() {
             return;
@@ -98,6 +105,22 @@ pub(crate) fn NotebookPicker(
             if let Some(message) = error {
                 p { class: "notebook-picker-error", role: "alert", "{message}" }
             }
+            if let Some(path) = unavailable {
+                section { class: "notebook-picker-error notebook-picker-recovery",
+                    p { role: "alert", "Xuy couldn’t open this notebook at its saved location." }
+                    small { "{path.display()}" }
+                    div {
+                        Button { disabled: busy,
+                            onclick: { let path = path.clone(); move |_| on_locate.call(path.clone()) },
+                            "Locate Folder…"
+                        }
+                        Button { disabled: busy,
+                            onclick: move |_| remove(path.clone()),
+                            "Remove from Xuy"
+                        }
+                    }
+                }
+            }
             ul { id: "notebook-options", class: "palette-options", aria_label: "Saved notebooks",
                 for (index, path) in options.iter().enumerate() {
                     li { key: "{path:?}",
@@ -116,6 +139,12 @@ pub(crate) fn NotebookPicker(
                             if current.as_ref() == Some(path) {
                                 span { class: "notebook-picker-current", aria_hidden: true, "✓" }
                             }
+                        }
+                        Button { class: "notebook-picker-remove", disabled: busy,
+                            aria_label: "Remove {path.display()} from Xuy",
+                            title: "Remove from Xuy (keeps files on disk)",
+                            onclick: { let path = path.clone(); move |_| remove(path.clone()) },
+                            img { src: "{icons}/remove-01.svg", alt: "", width: "14", height: "14" }
                         }
                     }
                 }

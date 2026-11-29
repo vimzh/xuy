@@ -8,6 +8,8 @@ Click **notebooks** on Home, press `⌘P`, or choose **Notebook > Notebooks** to
 
 When you switch notebooks with unsaved edits, **Keep editing** keeps your draft open. **Discard changes** switches to the other notebook.
 
+If a notebook was moved or renamed, choose **Locate Folder…** and select its new location. Use the minus button beside a saved notebook to remove it from Xuy. Removing a notebook clears its saved and recent entries while keeping all files on disk. If the notebook is open, you can keep editing it.
+
 In the left sidebar, click **Notebooks** at the bottom and choose a saved notebook to switch to it. Choose **Add Notebook…** to save and open a folder, or create a new folder in the picker.
 
 Click a subfolder to browse it. The current folder appears in the title bar next to the back and forward arrows. Use the up arrow beside the folder name to return to its parent. The sidebar lists folders first and notes second, with each group sorted alphabetically by name. Click a note to open its Markdown source.

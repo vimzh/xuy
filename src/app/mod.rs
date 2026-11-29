@@ -8,7 +8,8 @@ mod window_chrome;
 
 use dioxus::desktop::use_muda_event_handler;
 use dioxus::prelude::*;
-use std::path::PathBuf;
+use std::io;
+use std::path::{Path, PathBuf};
 
 use crate::commands::{self, native, palette};
 use crate::notebook::{display_name, locations, picker, switcher::NotebookSwitcher};
@@ -26,6 +27,13 @@ enum ChooseFolder {
     AddNotebook,
 }
 
+fn unavailable_location(error: &io::Error) -> bool {
+    matches!(
+        error.kind(),
+        io::ErrorKind::NotFound | io::ErrorKind::NotADirectory | io::ErrorKind::InvalidInput
+    )
+}
+
 #[component]
 pub(crate) fn App() -> Element {
     let (appearance, dark) = theme::use_appearance();
@@ -33,6 +41,7 @@ pub(crate) fn App() -> Element {
     let (zoom, set_zoom) = zoom::use_zoom_shortcuts();
     let scale = f64::from(zoom()) / 100.0;
     let mut opened = use_signal(|| None::<workspace::OpenNotebook>);
+    let mut remember_session = use_signal(|| true);
     let mut chrome_hidden = use_signal(|| false);
     #[cfg(target_os = "macos")]
     {
@@ -59,12 +68,23 @@ pub(crate) fn App() -> Element {
     let mut show_performance = use_signal(|| false);
     let mut opening = use_signal(|| true);
     let mut error = use_signal(|| None::<String>);
+    let mut unavailable = use_signal(|| None::<PathBuf>);
     use_future(move || async move {
-        let restored = match session::load() {
-            Ok(Some(session)) => workspace::OpenNotebook::restore(session).await.map(Some),
-            Ok(None) => Ok(None),
-            Err(failure) => Err(failure),
-        };
+        let restored = async {
+            if let Some(session) = session::load()? {
+                let path = session.root.clone();
+                match workspace::OpenNotebook::restore(session).await {
+                    Ok(notebook) => return Ok(Some(notebook)),
+                    Err(failure) if unavailable_location(&failure) => {
+                        unavailable.set(Some(path));
+                        picker_open.set(true);
+                    }
+                    Err(failure) => return Err(failure),
+                }
+            }
+            Ok(None)
+        }
+        .await;
         match restored {
             Ok(Some((notebook, warning))) => {
                 opened.set(Some(notebook));
@@ -107,8 +127,11 @@ pub(crate) fn App() -> Element {
             .map(|current| current.root() == notebook.root());
         match same_folder {
             Some(false) => pending.set(Some(notebook)),
-            Some(true) => {}
-            None => opened.set(Some(notebook)),
+            Some(true) => remember_session.set(true),
+            None => {
+                remember_session.set(true);
+                opened.set(Some(notebook));
+            }
         }
     };
     let choose = move |action| async move {
@@ -139,7 +162,14 @@ pub(crate) fn App() -> Element {
                 {
                     error.set(Some(failure.to_string()));
                 } else if !add {
+                    unavailable.set(None);
                     activate(notebook);
+                } else if opened
+                    .peek()
+                    .as_ref()
+                    .is_some_and(|current| current.root() == notebook.root())
+                {
+                    remember_session.set(true);
                 }
             }
             Ok(None) => {}
@@ -157,6 +187,7 @@ pub(crate) fn App() -> Element {
         }
         opening.set(true);
         error.set(None);
+        unavailable.set(None);
         match workspace::OpenNotebook::open(path.clone(), false).await {
             Ok(notebook) if notebook.root() == path => {
                 if from_picker {
@@ -164,13 +195,69 @@ pub(crate) fn App() -> Element {
                 }
                 activate(notebook);
             }
-            Ok(_) => error.set(Some(format!(
-                "{} now points to a different folder. Use Open to select its current location.",
-                path.display()
-            ))),
+            Ok(_) => {
+                unavailable.set(Some(path));
+                picker_open.set(true);
+            }
+            Err(failure) if unavailable_location(&failure) => {
+                unavailable.set(Some(path));
+                picker_open.set(true);
+            }
             Err(failure) => error.set(Some(failure.to_string())),
         }
         opening.set(false);
+    };
+    let mut change_location = move |old: &Path, replacement: Option<&Path>| -> io::Result<()> {
+        if replacement == Some(old) {
+            return Ok(());
+        }
+        let forget_session = session::load()?.is_some_and(|session| session.root == old);
+        locations::replace_location(saved, recent, old, replacement)?;
+        if forget_session {
+            session::clear();
+        }
+        if opened
+            .peek()
+            .as_ref()
+            .is_some_and(|notebook| notebook.root() == old)
+        {
+            remember_session.set(false);
+        }
+        Ok(())
+    };
+    let locate = move |path: PathBuf| async move {
+        if *opening.peek() || *busy.peek() || unavailable.peek().as_ref() != Some(&path) {
+            return;
+        }
+        opening.set(true);
+        error.set(None);
+        match workspace::pick_notebook("Locate the notebook folder", false, false).await {
+            Ok(Some(notebook)) => match change_location(&path, Some(notebook.root())) {
+                Ok(()) => {
+                    unavailable.set(None);
+                    picker::close();
+                    activate(notebook);
+                }
+                Err(failure) => error.set(Some(failure.to_string())),
+            },
+            Ok(None) => {}
+            Err(failure) => error.set(Some(failure.to_string())),
+        }
+        opening.set(false);
+    };
+    let remove = move |path: PathBuf| {
+        if *opening.peek() || *busy.peek() {
+            return;
+        }
+        match change_location(&path, None) {
+            Ok(()) => {
+                if unavailable.peek().as_ref() == Some(&path) {
+                    unavailable.set(None);
+                }
+                error.set(None);
+            }
+            Err(failure) => error.set(Some(failure.to_string())),
+        }
     };
     let mut run_app_command = move |id: &str| match id {
         native::TOGGLE_PREVIEW_EDITING => {
@@ -284,11 +371,12 @@ pub(crate) fn App() -> Element {
                 opened: notebook, page_width, cursor, show_performance: show_performance(), zoom: scale,
                 edit_in_preview: edit_in_preview(),
                 markdown_font: markdown_font(), writing_style: writing_style(),
-                busy, pending, error, modal_open, palette_command, page_actions, terminal_state, chrome_hidden,
+                busy, pending, error, modal_open, palette_command, page_actions, terminal_state, chrome_hidden, remember_session,
                 on_switch: move |notebook| {
                     terminal_state.set(terminal::State::Closed);
                     page_actions.set(commands::PageActions::default());
                     chrome_hidden.set(false);
+                    remember_session.set(true);
                     opened.set(Some(notebook));
                 },
                 on_home: move |_| {
@@ -390,13 +478,16 @@ pub(crate) fn App() -> Element {
         }
         if picker_open() {
             picker::NotebookPicker {
-                saved, busy: opening(), error: error(),
+                saved, busy: opening(), error: error(), unavailable: unavailable(),
                 current: opened.read().as_ref().map(|notebook| notebook.root().to_path_buf()),
                 on_open: move |path| open_listed(path, true),
                 on_add: move |_| choose(ChooseFolder::AddNotebook),
+                on_locate: locate,
+                on_remove: remove,
                 on_close: move |_| {
                     picker_open.set(false);
                     error.set(None);
+                    unavailable.set(None);
                 },
             }
         }

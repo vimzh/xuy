@@ -63,6 +63,7 @@ pub(crate) fn Workspace(
     mut page_actions: Signal<PageActions>,
     terminal_state: Signal<terminal::State>,
     modal_open: Memo<bool>,
+    remember_session: Signal<bool>,
     mut chrome_hidden: Signal<bool>,
     notebook_switcher: Element,
     on_switch: EventHandler<OpenNotebook>,
@@ -172,7 +173,8 @@ pub(crate) fn Workspace(
     // Keep unavailable paths until the user opens a new location.
     let mut remember_location = use_signal(|| !opened.restored);
     use_effect(move || {
-        if remember_location()
+        if remember_session()
+            && remember_location()
             && let Err(failure) =
                 session::save(&root.peek(), &directory.read(), selected.read().as_deref())
         {
